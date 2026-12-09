@@ -164,7 +164,7 @@ class Settings(BaseSettings):
         description="Application name",
     )
     app_version: str = Field(
-        default="1.1.0",
+        default="1.1.1",
         description="Application version",
     )
 
