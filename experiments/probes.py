@@ -685,26 +685,45 @@ def _artifact_paths(tracking_uri: str, run_id: str, path: str = "") -> list[Any]
     return r.json().get("files", [])
 
 
-def _env_files_for_run(tracking_uri: str, run_id: str) -> list[str]:
+def _env_files_for_run(
+    tracking_uri: str, run_id: str, *, retries: int = 3, retry_delay: float = 2.0
+) -> list[str]:
     """Environment files MLflow wrote beside a logged model, if any.
 
     Their presence is what makes the dependency set recoverable; their
     absence means the artifact was stored with no record of what
     produced it. One level of nesting is enough: ``log_model`` writes
     them inside the model directory it creates.
+
+    Retries on an empty result rather than trusting it immediately:
+    MinIO's own listing of a just-written prefix was observed to lag
+    briefly behind the write that produced it -- a `model/` directory
+    visible at the top level with its contents not yet enumerable a
+    moment later, confirmed by listing the identical run seconds apart
+    and getting a different answer both ways. A genuinely absent
+    environment stays empty across every retry; a merely-not-yet-listed
+    one does not, and three retries at two seconds apart is what turned
+    up the difference in practice.
     """
     if not tracking_uri or not run_id:
         return []
-    found: list[str] = []
-    for f in _artifact_paths(tracking_uri, run_id):
-        if f.get("is_dir"):
-            found += [
-                x["path"] for x in _artifact_paths(tracking_uri, run_id, f["path"])
-                if any(x["path"].endswith(e) for e in _ENV_FILES)
-            ]
-        elif any(f.get("path", "").endswith(e) for e in _ENV_FILES):
-            found.append(f["path"])
-    return sorted(found)
+    import time
+
+    for attempt in range(retries):
+        found: list[str] = []
+        for f in _artifact_paths(tracking_uri, run_id):
+            if f.get("is_dir"):
+                found += [
+                    x["path"]
+                    for x in _artifact_paths(tracking_uri, run_id, f["path"])
+                    if any(x["path"].endswith(e) for e in _ENV_FILES)
+                ]
+            elif any(f.get("path", "").endswith(e) for e in _ENV_FILES):
+                found.append(f["path"])
+        if found or attempt == retries - 1:
+            return sorted(found)
+        time.sleep(retry_delay)
+    return []  # pragma: no cover - loop always returns above
 
 
 def _airflow_run_id(tags: dict[str, str]) -> str | None:

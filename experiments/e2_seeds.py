@@ -143,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
                     reference_csv=reference,
                     airflow_url=args.airflow,
                     mlflow_uri=args.mlflow,
+                    mlflow_uri_internal=args.tracking_uri_internal,
                     experiment=args.experiment,
                     timeout=args.timeout,
                 )

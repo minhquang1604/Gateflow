@@ -7,19 +7,19 @@
       "expected": "BLOCK",
       "expected_gate": "drift",
       "b0": {
-        "run_id": "e2-no_drift-1787768681",
+        "run_id": "e2-no_drift-1787995869",
         "dag_state": "success",
         "outcome": "BLOCK",
         "stopped_at": "drift",
         "task_states": {
-          "gate_drift": "success",
           "check_readiness": "success",
           "check_drift": "success",
-          "gate_eligibility": "skipped",
-          "gate_approval": "skipped",
           "train": "skipped",
+          "promote": "skipped",
           "gate_promotion": "skipped",
-          "promote": "skipped"
+          "gate_drift": "success",
+          "gate_eligibility": "skipped",
+          "gate_approval": "skipped"
         }
       },
       "b0_correct": true
@@ -31,7 +31,7 @@
       "expected": "BLOCK",
       "expected_gate": "eligibility",
       "b0": {
-        "run_id": "e2-low_volume-1787768687",
+        "run_id": "e2-low_volume-1787995876",
         "dag_state": "success",
         "outcome": "BLOCK",
         "stopped_at": "eligibility",
@@ -55,16 +55,16 @@
       "expected": "BLOCK",
       "expected_gate": "approval",
       "b0": {
-        "run_id": "e2-rejected-1787768694",
+        "run_id": "e2-rejected-1787995889",
         "dag_state": "success",
         "outcome": "BLOCK",
         "stopped_at": "approval",
         "task_states": {
-          "gate_drift": "success",
           "check_readiness": "success",
+          "gate_drift": "success",
           "check_drift": "success",
-          "gate_eligibility": "success",
           "train": "skipped",
+          "gate_eligibility": "success",
           "gate_promotion": "skipped",
           "promote": "skipped",
           "gate_approval": "success"
@@ -79,19 +79,19 @@
       "expected": "BLOCK",
       "expected_gate": "promotion",
       "b0": {
-        "run_id": "e2-below_floor-1787768706",
+        "run_id": "e2-below_floor-1787995901",
         "dag_state": "success",
         "outcome": "BLOCK",
         "stopped_at": "promotion",
         "task_states": {
-          "train": "success",
-          "promote": "skipped",
-          "gate_promotion": "success",
           "check_readiness": "success",
-          "gate_eligibility": "success",
           "check_drift": "success",
           "gate_drift": "success",
-          "gate_approval": "success"
+          "gate_eligibility": "success",
+          "gate_approval": "success",
+          "train": "success",
+          "promote": "skipped",
+          "gate_promotion": "success"
         }
       },
       "b0_correct": true
@@ -103,19 +103,19 @@
       "expected": "PROMOTE",
       "expected_gate": null,
       "b0": {
-        "run_id": "e2-promote-1787768725",
+        "run_id": "e2-promote-1787995932",
         "dag_state": "success",
         "outcome": "PROMOTE",
         "stopped_at": null,
         "task_states": {
+          "train": "success",
+          "promote": "success",
           "check_readiness": "success",
           "check_drift": "success",
+          "gate_drift": "success",
           "gate_eligibility": "success",
           "gate_approval": "success",
-          "train": "success",
-          "gate_drift": "success",
-          "gate_promotion": "success",
-          "promote": "success"
+          "gate_promotion": "success"
         }
       },
       "b0_correct": true

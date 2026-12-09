@@ -45,7 +45,15 @@ class TriggerType(str, enum.Enum):
 # Strict status transition map. The framework owns the lifecycle — the
 # orchestrator must go through TrainingManager methods, not bypass it.
 VALID_STATUS_TRANSITIONS: dict[RunStatus, set[RunStatus]] = {
-    RunStatus.PENDING: {RunStatus.RUNNING, RunStatus.CANCELLED},
+    # RunStatus.FAILED added here alongside RUNNING and CANCELLED: a run
+    # can fail before it ever reaches RUNNING (start_run() itself throws
+    # -- an orchestrator dispatch error, a tracker unable to open a run,
+    # ...), and that is a genuine failure, not a cancellation. Before this
+    # was added, RetrainingWorkflow's own except-handler crashed with
+    # InvalidStatusTransitionError while trying to *record* an earlier,
+    # more informative exception, masking it and leaving the run stuck
+    # PENDING forever instead of terminal. See the migration memory.
+    RunStatus.PENDING: {RunStatus.RUNNING, RunStatus.CANCELLED, RunStatus.FAILED},
     RunStatus.RUNNING: {RunStatus.SUCCESS, RunStatus.FAILED, RunStatus.CANCELLED},
     RunStatus.SUCCESS: set(),  # terminal
     RunStatus.FAILED: set(),  # terminal

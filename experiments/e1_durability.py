@@ -44,6 +44,8 @@ def sweep_airflow(
     container: str = "mlops_framework_airflow_scheduler",
     horizon_days: int = 1,
     dry_run: bool = True,
+    k8s_namespace: str | None = None,
+    k8s_deployment: str = "airflow-scheduler",
 ) -> str:
     """Run ``airflow db clean`` over the orchestrator's metadata.
 
@@ -51,24 +53,23 @@ def sweep_airflow(
     point is not to age the data realistically but to ask what a sweep
     leaves behind once it has passed, and a run from today would survive
     any honest past cutoff while telling us nothing.
+
+    ``k8s_namespace`` switches the exec target from a Compose container
+    (``docker exec``) to a Deployment in that namespace (``kubectl
+    exec``). The two need different workarounds for the same underlying
+    problem -- getting a real Postgres connection string in front of
+    the CLI -- because they fail differently: Compose's entrypoint only
+    ``export``s the connection string at runtime, so a fresh ``docker
+    exec`` shell inherits nothing and silently falls back to SQLite
+    (every table "not found" while appearing to have run); the k8s
+    Deployment already carries it as a real pod-spec env var (fixed
+    during the migration -- see the migration memory's Phase 4 -- for
+    exactly this reason), so no override is needed there at all.
     """
     cutoff = (datetime.now(UTC) + timedelta(days=horizon_days)).strftime(
         "%Y-%m-%d %H:%M:%S%z"
     )
-    # The image's entrypoint *exports* the Postgres connection string
-    # rather than baking it into the container environment, so a shell
-    # started by `docker exec` inherits nothing and the CLI silently
-    # falls back to the default SQLite path -- where every table is
-    # missing and a sweep reports "not found" for all of them while
-    # appearing to have run. Rebuilding the string here is what makes
-    # this command act on the database the scheduler actually uses.
-    cmd = [
-        "docker", "exec",
-        "-e", (
-            "AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="
-            "postgresql+psycopg2://postgres:postgres@postgres:5432/airflow"
-        ),
-        container,
+    clean_args = [
         "airflow", "db", "clean",
         "--clean-before-timestamp", cutoff,
         "--tables", _SWEPT,
@@ -76,7 +77,24 @@ def sweep_airflow(
         "--yes",
     ]
     if dry_run:
-        cmd.append("--dry-run")
+        clean_args.append("--dry-run")
+
+    if k8s_namespace:
+        cmd = [
+            "kubectl", "exec", "-n", k8s_namespace,
+            f"deploy/{k8s_deployment}", "--",
+            *clean_args,
+        ]
+    else:
+        cmd = [
+            "docker", "exec",
+            "-e", (
+                "AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="
+                "postgresql+psycopg2://postgres:postgres@postgres:5432/airflow"
+            ),
+            container,
+            *clean_args,
+        ]
     out = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     return (out.stdout + out.stderr).strip()[-1500:]
 
@@ -107,6 +125,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--execute", action="store_true",
                     help="actually purge; without it the sweep is a dry run "
                          "and the 'after' figures are not measured")
+    ap.add_argument("--k8s-namespace", default=None,
+                    help="exec into a kubectl Deployment in this namespace "
+                         "instead of a docker-compose container")
     args = ap.parse_args(argv)
 
     from mlflow.tracking import MlflowClient
@@ -129,7 +150,9 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\nairflow db clean (tables: {_SWEPT})"
           f"{'' if args.execute else ' --dry-run'}:")
-    print("  " + sweep_airflow(dry_run=not args.execute).replace("\n", "\n  "))
+    print("  " + sweep_airflow(
+        dry_run=not args.execute, k8s_namespace=args.k8s_namespace,
+    ).replace("\n", "\n  "))
 
     if not args.execute:
         print("\ndry run only; pass --execute to measure what survives.")

@@ -33,7 +33,7 @@
           "category": "entity",
           "recorded": true,
           "reachable": true,
-          "evidence": "dataset_versions.checksum = 9142473a2b53478f095c9d0298ca371b154ebc51ebddd1c76f2d350ebf24791e"
+          "evidence": "metadata.content_sha256 = a05063db49490dd51cda40d11c423906a7defe04d7225d740213d4f8568e9b95"
         },
         {
           "id": 4,
@@ -49,7 +49,7 @@
           "category": "entity",
           "recorded": true,
           "reachable": true,
-          "evidence": "artifact_uri is NULL; retrievable via recorded mlflow_run_id 16d67e7db9b847be8d60fad1df28c37e"
+          "evidence": "artifact_uri is NULL; retrievable via recorded mlflow_run_id e7572ba627924dc99c1034955b1b0306"
         },
         {
           "id": 6,
@@ -57,7 +57,7 @@
           "category": "activity",
           "recorded": true,
           "reachable": true,
-          "evidence": "training_runs.id=2, mlflow_run_id=16d67e7db9b847be8d60fad1df28c37e"
+          "evidence": "training_runs.id=25, mlflow_run_id=e7572ba627924dc99c1034955b1b0306"
         },
         {
           "id": 7,
@@ -65,7 +65,7 @@
           "category": "activity",
           "recorded": true,
           "reachable": true,
-          "evidence": "retrievable via recorded mlflow_run_id 16d67e7db9b847be8d60fad1df28c37e"
+          "evidence": "retrievable via recorded mlflow_run_id e7572ba627924dc99c1034955b1b0306"
         },
         {
           "id": 8,
@@ -97,7 +97,7 @@
           "category": "agent",
           "recorded": true,
           "reachable": true,
-          "evidence": "drift_evaluations.id=2, score=0.2490, ref=v1 cur=v3"
+          "evidence": "drift_evaluations.id=38, score=0.2490, ref=v1 cur=v4; NOTE: workflow's own reference-vs-candidate comparison, not the window evaluation that raised the alert"
         },
         {
           "id": 12,
@@ -113,7 +113,7 @@
           "category": "agent",
           "recorded": true,
           "reachable": true,
-          "evidence": "approved=True, responder='demo:auto-approve'"
+          "evidence": "approved=True, responder='auto-approve'"
         },
         {
           "id": 14,
@@ -168,7 +168,7 @@
           "category": "entity",
           "recorded": true,
           "reachable": true,
-          "evidence": "model_version.source = s3://mlflow-artifacts/2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model"
+          "evidence": "model_version.source = s3://mlflow-artifacts/2/9969bd5aca7d44b1848cf8269473974b/artifacts/model"
         },
         {
           "id": 6,
@@ -176,7 +176,7 @@
           "category": "activity",
           "recorded": true,
           "reachable": true,
-          "evidence": "mlflow run_id = e6784c517bcc47d0986885fe9f0984f3"
+          "evidence": "mlflow run_id = 9969bd5aca7d44b1848cf8269473974b"
         },
         {
           "id": 7,
@@ -208,7 +208,7 @@
           "category": "activity",
           "recorded": true,
           "reachable": true,
-          "evidence": "log_model() wrote ['2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model/conda.yaml', '2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model/python_env.yaml', '2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model/requirements.txt']"
+          "evidence": "log_model() wrote ['2/9969bd5aca7d44b1848cf8269473974b/artifacts/model/conda.yaml', '2/9969bd5aca7d44b1848cf8269473974b/artifacts/model/python_env.yaml', '2/9969bd5aca7d44b1848cf8269473974b/artifacts/model/requirements.txt']"
         },
         {
           "id": 11,
@@ -216,7 +216,7 @@
           "category": "agent",
           "recorded": true,
           "reachable": true,
-          "evidence": "Airflow task 'check_drift' state=success, xcom={'score': 0.875, 'alpha': 0.05, 'corrected_alpha': 0.0016666666666666668, 'featu; via mlflow.runName -> Airflow dag_run 'b0-1787764804'"
+          "evidence": "Airflow task 'check_drift' state=success, xcom={'score': 0.249, 'alpha': 0.05, 'corrected_alpha': 0.001724137931034483, 'featur; via mlflow.runName -> Airflow dag_run 'e2-promote-1787995932'"
         },
         {
           "id": 12,
@@ -224,7 +224,7 @@
           "category": "agent",
           "recorded": true,
           "reachable": true,
-          "evidence": "Airflow task 'gate_eligibility' state=success, xcom=True; via mlflow.runName -> Airflow dag_run 'b0-1787764804'"
+          "evidence": "Airflow task 'gate_eligibility' state=success, xcom=True; via mlflow.runName -> Airflow dag_run 'e2-promote-1787995932'"
         },
         {
           "id": 13,
@@ -240,131 +240,12 @@
           "category": "agent",
           "recorded": true,
           "reachable": true,
-          "evidence": "Airflow task 'gate_promotion' state=success, xcom=True; via mlflow.runName -> Airflow dag_run 'b0-1787764804'"
+          "evidence": "Airflow task 'gate_promotion' state=success, xcom=True; via mlflow.runName -> Airflow dag_run 'e2-promote-1787995932'"
         }
       ]
     }
   },
   "after": {
-    "gateflow": {
-      "recorded": 13,
-      "reachable": 13,
-      "total": 14,
-      "attributes": [
-        {
-          "id": 1,
-          "name": "Dataset identity",
-          "category": "entity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "datasets.name = 'credit-card-fraud'"
-        },
-        {
-          "id": 2,
-          "name": "Immutable dataset version",
-          "category": "entity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "dataset_versions.id=4 v2, is_immutable=True"
-        },
-        {
-          "id": 3,
-          "name": "Dataset content hash",
-          "category": "entity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "dataset_versions.checksum = 9142473a2b53478f095c9d0298ca371b154ebc51ebddd1c76f2d350ebf24791e"
-        },
-        {
-          "id": 4,
-          "name": "Dataset ancestry (derived-from)",
-          "category": "entity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "dataset_versions.parent_version_id = 1"
-        },
-        {
-          "id": 5,
-          "name": "Model artifact location",
-          "category": "entity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "artifact_uri is NULL; retrievable via recorded mlflow_run_id 16d67e7db9b847be8d60fad1df28c37e"
-        },
-        {
-          "id": 6,
-          "name": "Training run identity",
-          "category": "activity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "training_runs.id=2, mlflow_run_id=16d67e7db9b847be8d60fad1df28c37e"
-        },
-        {
-          "id": 7,
-          "name": "Hyperparameters and seed",
-          "category": "activity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "retrievable via recorded mlflow_run_id 16d67e7db9b847be8d60fad1df28c37e"
-        },
-        {
-          "id": 8,
-          "name": "Resulting metrics",
-          "category": "activity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "model_versions.metrics_json = ['average_precision', 'f1', 'precision', 'recall', 'roc_auc', 'scale_pos_weight']"
-        },
-        {
-          "id": 9,
-          "name": "Code version (revision)",
-          "category": "activity",
-          "recorded": false,
-          "reachable": false,
-          "evidence": "training_runs.pipeline_id='mlops_training_pipeline' identifies the entry point, not the revision"
-        },
-        {
-          "id": 10,
-          "name": "Dependency environment",
-          "category": "activity",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "log_model() wrote ['model/conda.yaml', 'model/python_env.yaml', 'model/requirements.txt']"
-        },
-        {
-          "id": 11,
-          "name": "Drift evidence for the trigger",
-          "category": "agent",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "drift_evaluations.id=2, score=0.2490, ref=v1 cur=v3"
-        },
-        {
-          "id": 12,
-          "name": "Eligibility verdict",
-          "category": "agent",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "retraining_decisions.eligible=True, reasons='eligible'"
-        },
-        {
-          "id": 13,
-          "name": "Human approval and responder",
-          "category": "agent",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "approved=True, responder='demo:auto-approve'"
-        },
-        {
-          "id": 14,
-          "name": "Promotion decision and policy",
-          "category": "agent",
-          "recorded": true,
-          "reachable": true,
-          "evidence": "promotion event id=None, policy recorded in steps_json: True"
-        }
-      ]
-    },
     "b0": {
       "recorded": 8,
       "reachable": 8,
@@ -408,7 +289,7 @@
           "category": "entity",
           "recorded": true,
           "reachable": true,
-          "evidence": "model_version.source = s3://mlflow-artifacts/2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model"
+          "evidence": "model_version.source = s3://mlflow-artifacts/2/9969bd5aca7d44b1848cf8269473974b/artifacts/model"
         },
         {
           "id": 6,
@@ -416,7 +297,7 @@
           "category": "activity",
           "recorded": true,
           "reachable": true,
-          "evidence": "mlflow run_id = e6784c517bcc47d0986885fe9f0984f3"
+          "evidence": "mlflow run_id = 9969bd5aca7d44b1848cf8269473974b"
         },
         {
           "id": 7,
@@ -448,7 +329,7 @@
           "category": "activity",
           "recorded": true,
           "reachable": true,
-          "evidence": "log_model() wrote ['2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model/conda.yaml', '2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model/python_env.yaml', '2/e6784c517bcc47d0986885fe9f0984f3/artifacts/model/requirements.txt']"
+          "evidence": "log_model() wrote ['2/9969bd5aca7d44b1848cf8269473974b/artifacts/model/conda.yaml', '2/9969bd5aca7d44b1848cf8269473974b/artifacts/model/python_env.yaml', '2/9969bd5aca7d44b1848cf8269473974b/artifacts/model/requirements.txt']"
         },
         {
           "id": 11,
@@ -481,6 +362,125 @@
           "recorded": false,
           "reachable": false,
           "evidence": "no promotion decision or policy; searched run params, tags and artifacts; no usable link from the model version"
+        }
+      ]
+    },
+    "gateflow": {
+      "recorded": 13,
+      "reachable": 13,
+      "total": 14,
+      "attributes": [
+        {
+          "id": 1,
+          "name": "Dataset identity",
+          "category": "entity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "datasets.name = 'credit-card-fraud'"
+        },
+        {
+          "id": 2,
+          "name": "Immutable dataset version",
+          "category": "entity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "dataset_versions.id=4 v2, is_immutable=True"
+        },
+        {
+          "id": 3,
+          "name": "Dataset content hash",
+          "category": "entity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "metadata.content_sha256 = a05063db49490dd51cda40d11c423906a7defe04d7225d740213d4f8568e9b95"
+        },
+        {
+          "id": 4,
+          "name": "Dataset ancestry (derived-from)",
+          "category": "entity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "dataset_versions.parent_version_id = 1"
+        },
+        {
+          "id": 5,
+          "name": "Model artifact location",
+          "category": "entity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "artifact_uri is NULL; retrievable via recorded mlflow_run_id e7572ba627924dc99c1034955b1b0306"
+        },
+        {
+          "id": 6,
+          "name": "Training run identity",
+          "category": "activity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "training_runs.id=25, mlflow_run_id=e7572ba627924dc99c1034955b1b0306"
+        },
+        {
+          "id": 7,
+          "name": "Hyperparameters and seed",
+          "category": "activity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "retrievable via recorded mlflow_run_id e7572ba627924dc99c1034955b1b0306"
+        },
+        {
+          "id": 8,
+          "name": "Resulting metrics",
+          "category": "activity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "model_versions.metrics_json = ['average_precision', 'f1', 'precision', 'recall', 'roc_auc', 'scale_pos_weight']"
+        },
+        {
+          "id": 9,
+          "name": "Code version (revision)",
+          "category": "activity",
+          "recorded": false,
+          "reachable": false,
+          "evidence": "training_runs.pipeline_id='mlops_training_pipeline' identifies the entry point, not the revision"
+        },
+        {
+          "id": 10,
+          "name": "Dependency environment",
+          "category": "activity",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "log_model() wrote ['model/conda.yaml', 'model/python_env.yaml', 'model/requirements.txt']"
+        },
+        {
+          "id": 11,
+          "name": "Drift evidence for the trigger",
+          "category": "agent",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "drift_evaluations.id=38, score=0.2490, ref=v1 cur=v4; NOTE: workflow's own reference-vs-candidate comparison, not the window evaluation that raised the alert"
+        },
+        {
+          "id": 12,
+          "name": "Eligibility verdict",
+          "category": "agent",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "retraining_decisions.eligible=True, reasons='eligible'"
+        },
+        {
+          "id": 13,
+          "name": "Human approval and responder",
+          "category": "agent",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "approved=True, responder='auto-approve'"
+        },
+        {
+          "id": 14,
+          "name": "Promotion decision and policy",
+          "category": "agent",
+          "recorded": true,
+          "reachable": true,
+          "evidence": "promotion event id=None, policy recorded in steps_json: True"
         }
       ]
     }

@@ -1,0 +1,31 @@
+[
+  {
+    "scenario": "promote",
+    "label": "Approved, acceptable",
+    "expected": "PROMOTE",
+    "expected_gate": null,
+    "gateflow": {
+      "outcome": "PROMOTE",
+      "stopped_at": null,
+      "blocked_reason": null,
+      "decision_id": 49,
+      "model_version_id": 21,
+      "steps": [
+        "readiness",
+        "drift",
+        "eligibility",
+        "approval",
+        "training",
+        "promotion",
+        "event"
+      ],
+      "correct": true,
+      "recoverability": {
+        "found": true,
+        "stores": 1,
+        "correlations": 0,
+        "note": "model_versions.id -> retraining_decisions.model_version_id, a foreign key within one store; the row names the gate, the policy, the evidence and the responder"
+      }
+    }
+  }
+]

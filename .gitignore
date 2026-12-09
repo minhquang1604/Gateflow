@@ -82,3 +82,17 @@ case_studies/*/data/creditcard.csv
 # that. Also avoids committing the 670 KB IEEEtran manual.
 paper/
 IEEE_Conference_Template.zip
+
+# Thesis paperwork (proposal, mid-term report, the faculty's Word
+# templates and the LaTeX thesis template) -- kept locally, never in the
+# repository, same as paper/ above.
+*.doc
+*.docx
+*:Zone.Identifier
+HCMUIT_thesistemplate/
+
+# Fire-detection images: case_studies/fire_detection/data.py downloads
+# fire.zip and extracts it on first use. The small CSV manifests next to
+# them are committed, since e6_vision reads them to reproduce its runs.
+experiments/data/fire_detection/fire.zip
+experiments/data/fire_detection/extracted/

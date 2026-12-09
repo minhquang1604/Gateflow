@@ -567,7 +567,15 @@ class RetrainingWorkflow:
             self._session.commit()
             self._service.wait_for_completion(run.id, timeout=training_timeout)
         except Exception as exc:
-            tm.fail_run(run.id, error_message=str(exc))
+            # self._service.fail_run(), not tm.fail_run(): the service's
+            # version also ends the tracker's run (mlflow.end_run()) when
+            # one was opened, which tm.fail_run() alone does not do. Using
+            # the manager directly here once left an mlflow run active
+            # forever on any training failure -- invisible until a *later*
+            # scenario's mlflow.start_run() in the same process refused
+            # with "already active", a confusing failure pointing nowhere
+            # near its actual cause. See the migration memory.
+            self._service.fail_run(run.id, error_message=str(exc))
             steps.append(
                 StepResult(
                     "training",

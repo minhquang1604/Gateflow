@@ -77,16 +77,36 @@ class MLflowTracker(ExperimentTracker):
     lives here.
 
     Args:
-        tracking_uri: MLflow tracking URI. Falls back to
-            ``Settings.mlflow_tracking_uri`` when not provided.
+        tracking_uri: MLflow tracking URI *this process* connects with.
+            Falls back to ``Settings.mlflow_tracking_uri`` when not
+            provided.
         experiment_name: MLflow experiment name. Falls back to
             ``Settings.mlflow_experiment_name``.
+        remote_tracking_uri: The URI forwarded to a pipeline that runs
+            somewhere else (an Airflow worker, a subprocess) instead of
+            ``tracking_uri``. Only needed when the two genuinely differ
+            --- a caller on the host reaching the tracking server through
+            a NodePort (``http://localhost:5000``) while the pipeline
+            that will actually log the model runs inside the cluster and
+            needs the in-cluster service DNS name (``http://mlflow:5000``)
+            instead; ``localhost`` inside that pod resolves to the pod
+            itself, not the tracking server. Defaults to ``tracking_uri``,
+            so a caller with one tracking server reachable the same way
+            from everywhere sees no change. Discovered as a real bug: a
+            run's dataset/model logging (conda.yaml, python_env.yaml,
+            requirements.txt, the input dataset) silently never reached
+            MLflow when the two were conflated and the pipeline ran
+            in-cluster — the framework's own copy of the run's metrics
+            still looked complete (it travels back via the DAG's report
+            callback, not through MLflow), which is what let this go
+            unnoticed until a reachability probe checked MLflow directly.
     """
 
     def __init__(
         self,
         tracking_uri: str | None = None,
         experiment_name: str | None = None,
+        remote_tracking_uri: str | None = None,
     ) -> None:
         mlflow = _import_mlflow()
         self._mlflow = mlflow
@@ -105,8 +125,9 @@ class MLflowTracker(ExperimentTracker):
         # Public so TrainingService.build_pipeline_config can forward it to
         # the pipeline: a trainer running in a subprocess (or an Airflow
         # worker) has no way to inherit this process's mlflow global state
-        # and must be told where the tracking server is.
-        self.tracking_uri = effective_uri
+        # and must be told where the tracking server is. Deliberately not
+        # always `effective_uri` -- see remote_tracking_uri above.
+        self.tracking_uri = remote_tracking_uri or effective_uri
         self.experiment_name = effective_experiment
 
     # ------------------------------------------------------------------ #

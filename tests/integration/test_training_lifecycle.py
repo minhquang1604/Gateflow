@@ -115,12 +115,26 @@ class TestFailRun:
         assert failed.error_message == "NaN in column 'amount'"
         assert failed.completed_at is not None
 
-    def test_fail_run_from_pending_rejected(self, db_session):
+    def test_fail_run_from_pending_allowed(self, db_session):
+        """A run can fail before it reaches RUNNING (start_run() itself
+        throwing), and that must leave it terminal FAILED with the error
+        kept -- not stuck PENDING behind an InvalidStatusTransitionError
+        that masks the original exception. See VALID_STATUS_TRANSITIONS."""
         version = _create_dataset_version(db_session)
         mgr = _create_manager(db_session)
         run = mgr.create_run(dataset_version_id=version.id)
+
+        failed = mgr.fail_run(run.id, error_message="boom")
+        assert failed.status.value == "FAILED"
+        assert failed.error_message == "boom"
+
+    def test_fail_run_twice_rejected(self, db_session):
+        version = _create_dataset_version(db_session)
+        mgr = _create_manager(db_session)
+        run = mgr.create_run(dataset_version_id=version.id)
+        mgr.fail_run(run.id, error_message="boom")
         with pytest.raises(InvalidStatusTransitionError):
-            mgr.fail_run(run.id, error_message="boom")
+            mgr.fail_run(run.id, error_message="again")
 
 
 class TestCancelRun:

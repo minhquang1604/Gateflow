@@ -176,7 +176,9 @@ class TrainingManager:
         return run
 
     def fail_run(self, run_id: int, error_message: str | None = None) -> TrainingRun:
-        """Transition a run RUNNING -> FAILED, recording an error message."""
+        """Transition a run (PENDING or RUNNING) -> FAILED, recording an
+        error message. PENDING is included because a run can fail before
+        ever starting -- see VALID_STATUS_TRANSITIONS' comment."""
         run = self.get_run(run_id)
         if is_terminal(run.status):
             raise InvalidStatusTransitionError(

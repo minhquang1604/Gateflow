@@ -28,7 +28,10 @@ Two properties worth watching in the step trace this prints:
 
 from __future__ import annotations
 
+import json
 from typing import Any
+
+import httpx
 
 from demo.context import DemoContext
 from demo.reporting import banner, detail, kv, section
@@ -36,6 +39,7 @@ from demo.steps._monitoring import feature_frame
 from mlops_framework.approval import ApprovalDecision, RecordedDecisionGate
 from mlops_framework.database.models.dataset_version import DatasetVersion
 from mlops_framework.database.models.model import Model as ModelRow
+from mlops_framework.database.models.model_version import ModelVersion
 from mlops_framework.dataset.manager import DatasetManager
 from mlops_framework.drift.detector import (
     DriftConfig,
@@ -181,6 +185,35 @@ def run(ctx: DemoContext, decision: ApprovalDecision) -> Any:
             if callable(shutdown):
                 shutdown()
         session.commit()
+
+        # RetrainingWorkflow promotes in-process, and the Airflow DAG's
+        # own register_and_promote task skips its reload POST for this
+        # run on purpose (run_metadata carries "owned_by_workflow" —
+        # see that task's docstring): calling both would race two
+        # independent promotions for one TrainingRun. Nothing else
+        # reloads the serving bridge on this path, so the workflow's
+        # caller has to — the same POST the DAG makes for the bootstrap
+        # run (scripts/_initial_training.py), so both paths leave the
+        # same trail instead of the bridge silently keeping the old
+        # model loaded after a real, recorded promotion.
+        if outcome.promoted and outcome.model_version_id:
+            mv = session.get(ModelVersion, outcome.model_version_id)
+            if mv is not None:
+                try:
+                    httpx.post(
+                        f"{ctx.endpoints['serving_url']}/internal/model/reload",
+                        json={
+                            "model_name": cfg.model_name,
+                            "model_version": mv.version_number,
+                            "artifact_uri": mv.artifact_uri,
+                            "metrics": json.loads(mv.metrics_json or "{}"),
+                            "model_id": mv.model_id,
+                            "model_version_id": mv.id,
+                        },
+                        timeout=10.0,
+                    )
+                except Exception as exc:  # noqa: BLE001 - report, don't fail the demo
+                    detail(f"! serving reload POST failed: {exc}")
 
     section("Workflow step trace")
     for step in outcome.steps:

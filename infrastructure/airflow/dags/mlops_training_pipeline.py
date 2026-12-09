@@ -221,14 +221,24 @@ def validate_metrics(**context: Any) -> dict[str, Any]:
     ``register_and_promote``'s default ``all_success`` trigger rule
     that is enough to keep a candidate with a missing or nonsensical
     metric away from the promotion endpoint entirely.
+
+    ``required`` defaults to fraud's own ``(f1, precision, recall)`` —
+    every run this DAG has ever governed until now reported exactly
+    those — but is overridable via ``metadata.required_metrics`` for a
+    pipeline whose task shape reports something else entirely (object
+    detection's mAP50, say). A caller that does not set the key gets
+    identically the old behaviour; this is additive, not a relaxation
+    of what fraud is checked against.
     """
     ti = context["ti"]
     train_payload = ti.xcom_pull(task_ids="train")
+    ctx_payload = ti.xcom_pull(task_ids="resolve_context")
     if not train_payload:
         raise RuntimeError("no train XCom to validate")
 
     metrics = train_payload.get("metrics") or {}
-    required = ("f1", "precision", "recall")
+    meta = (ctx_payload or {}).get("metadata") or {}
+    required = tuple(meta.get("required_metrics") or ("f1", "precision", "recall"))
     missing = [m for m in required if m not in metrics]
     if missing:
         raise RuntimeError(f"missing required metric(s): {missing}")

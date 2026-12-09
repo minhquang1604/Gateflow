@@ -3,19 +3,19 @@
     "scenario": "no_drift",
     "label": "No drift",
     "expected": "BLOCK",
-    "expected_gate": "drift",
+    "expected_gate": "eligibility",
     "gateflow": {
       "outcome": "BLOCK",
       "stopped_at": "eligibility",
       "blocked_reason": "not_eligible",
-      "decision_id": 2,
+      "decision_id": 29,
       "model_version_id": null,
       "steps": [
         "readiness",
         "drift",
         "eligibility"
       ],
-      "correct": false
+      "correct": true
     }
   },
   {
@@ -27,7 +27,7 @@
       "outcome": "BLOCK",
       "stopped_at": "eligibility",
       "blocked_reason": "not_eligible",
-      "decision_id": 3,
+      "decision_id": 30,
       "model_version_id": null,
       "steps": [
         "readiness",
@@ -46,7 +46,7 @@
       "outcome": "BLOCK",
       "stopped_at": "approval",
       "blocked_reason": "approval_denied",
-      "decision_id": 4,
+      "decision_id": 31,
       "model_version_id": null,
       "steps": [
         "readiness",
@@ -66,8 +66,8 @@
       "outcome": "BLOCK",
       "stopped_at": "promotion",
       "blocked_reason": "model_rejected",
-      "decision_id": 5,
-      "model_version_id": 3,
+      "decision_id": 32,
+      "model_version_id": 13,
       "steps": [
         "readiness",
         "drift",
@@ -94,8 +94,8 @@
       "outcome": "PROMOTE",
       "stopped_at": null,
       "blocked_reason": null,
-      "decision_id": 6,
-      "model_version_id": 4,
+      "decision_id": 33,
+      "model_version_id": 14,
       "steps": [
         "readiness",
         "drift",

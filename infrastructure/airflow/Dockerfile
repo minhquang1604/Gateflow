@@ -47,7 +47,23 @@ WORKDIR /opt/airflow
 # HTTP calls. Pin versions for reproducible deployments; revisit if
 # Airflow breaks these versions.
 COPY --chown=airflow:root infrastructure/airflow/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+# --extra-index-url, not --index-url: torch resolves the CPU-only wheel
+# from PyTorch's own index (no CUDA deps, ~190MB instead of several GB
+# — this cluster has no GPU), while ultralytics and everything else
+# still resolves from PyPI. Using --index-url alone would restrict
+# every package in the file to PyTorch's index and fail to find them.
+RUN pip install --no-cache-dir \
+    --extra-index-url https://download.pytorch.org/whl/cpu \
+    -r /tmp/requirements.txt
+# ultralytics declares a hard dependency on `opencv-python` (the GUI
+# build), which needs X11/GTK system libraries this slim base image
+# does not have (confirmed: ImportError: libxcb.so.1). pip has no way
+# to substitute `opencv-python-headless` for it during resolution --
+# they are different package names providing the same cv2 module --
+# so it is swapped in as an explicit follow-up rather than pinned in
+# requirements.txt, where it would just get overwritten right back.
+RUN pip uninstall -y opencv-python && \
+    pip install --no-cache-dir opencv-python-headless==5.0.0.93
 
 # Case study pipeline modules (e.g. case_studies.fraud_detection.
 # pipelines) — the DAG's `train` task imports these by module path.

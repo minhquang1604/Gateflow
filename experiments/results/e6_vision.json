@@ -1,0 +1,115 @@
+{
+  "dataset": "fire-detection",
+  "model_family": "yolov8n",
+  "backend": "airflow",
+  "scenarios": [
+    {
+      "label": "no_drift",
+      "outcome": "BLOCK",
+      "stopped_at": "eligibility",
+      "blocked_reason": "not_eligible",
+      "decision_id": 71,
+      "model_version_id": null,
+      "steps": [
+        "readiness",
+        "drift",
+        "eligibility"
+      ],
+      "metrics": null,
+      "justified": false,
+      "expected": "BLOCK",
+      "expected_gate": "eligibility",
+      "correct": true
+    },
+    {
+      "label": "rejected",
+      "outcome": "BLOCK",
+      "stopped_at": "approval",
+      "blocked_reason": "approval_denied",
+      "decision_id": 72,
+      "model_version_id": null,
+      "steps": [
+        "readiness",
+        "drift",
+        "eligibility",
+        "approval"
+      ],
+      "metrics": null,
+      "justified": false,
+      "expected": "BLOCK",
+      "expected_gate": "approval",
+      "correct": true
+    },
+    {
+      "label": "promote",
+      "outcome": "PROMOTE",
+      "stopped_at": null,
+      "blocked_reason": null,
+      "decision_id": 73,
+      "model_version_id": 32,
+      "steps": [
+        "readiness",
+        "drift",
+        "eligibility",
+        "approval",
+        "training",
+        "promotion",
+        "event"
+      ],
+      "metrics": {
+        "mAP50": 0.6396153846153848,
+        "mAP50-95": 0.37567847624840744,
+        "precision": 0.7075019751779682,
+        "recall": 0.4857541478737333
+      },
+      "justified": true,
+      "expected": "PROMOTE",
+      "expected_gate": null,
+      "correct": true
+    },
+    {
+      "label": "insufficient_data",
+      "outcome": "BLOCK",
+      "stopped_at": "eligibility",
+      "blocked_reason": "not_eligible",
+      "decision_id": 74,
+      "model_version_id": null,
+      "steps": [
+        "readiness",
+        "drift",
+        "eligibility"
+      ],
+      "metrics": null,
+      "justified": false,
+      "expected": "BLOCK",
+      "expected_gate": "eligibility",
+      "correct": true
+    },
+    {
+      "label": "below_floor",
+      "outcome": "BLOCK",
+      "stopped_at": "promotion",
+      "blocked_reason": "model_rejected",
+      "decision_id": 75,
+      "model_version_id": 33,
+      "steps": [
+        "readiness",
+        "drift",
+        "eligibility",
+        "approval",
+        "training",
+        "promotion"
+      ],
+      "metrics": {
+        "mAP50": 0.6396153846153848,
+        "mAP50-95": 0.37567847624840744,
+        "precision": 0.7075019751779682,
+        "recall": 0.4857541478737333
+      },
+      "justified": false,
+      "expected": "BLOCK",
+      "expected_gate": "promotion",
+      "correct": true
+    }
+  ]
+}

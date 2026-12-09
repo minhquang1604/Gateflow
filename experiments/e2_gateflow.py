@@ -58,6 +58,7 @@ def run_scenario(
     reference_csv: str,
     airflow_url: str,
     mlflow_uri: str,
+    mlflow_uri_internal: str,
     experiment: str,
     timeout: float,
     backend: str = "airflow",
@@ -97,7 +98,16 @@ def run_scenario(
             base_url=airflow_url, username="airflow", password="airflow"
         )
         tracker = MLflowTracker(
-            tracking_uri=mlflow_uri, experiment_name=experiment
+            tracking_uri=mlflow_uri, experiment_name=experiment,
+            # Real bug, found and fixed: without this, the Airflow-side
+            # pipeline (running inside the cluster) received this same
+            # host-facing mlflow_uri and tried to log the model against
+            # it -- "localhost" inside that pod resolves to the pod
+            # itself, not the tracking server, so model+dataset logging
+            # failed silently there while metrics still looked complete
+            # (they travel back via the DAG's own report callback, not
+            # through MLflow). See MLflowTracker's docstring.
+            remote_tracking_uri=mlflow_uri_internal,
         )
 
     dm = DatasetManager(session)
@@ -174,6 +184,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--database-url", required=True)
     ap.add_argument("--airflow", default="http://localhost:8080")
     ap.add_argument("--mlflow", default="http://localhost:5000")
+    ap.add_argument(
+        "--mlflow-internal", default="http://mlflow:5000",
+        help="URI the Airflow-side pipeline uses to log the model/dataset "
+             "-- must be the in-cluster service DNS name, not --mlflow's "
+             "host-facing NodePort address. See MLflowTracker's docstring.",
+    )
     ap.add_argument("--experiment", default="fraud-closed-loop")
     ap.add_argument("--dataset-version-id", type=int, required=True)
     ap.add_argument("--model-id", type=int, required=True)
@@ -216,6 +232,7 @@ def main(argv: list[str] | None = None) -> int:
                 reference_csv=reference,
                 airflow_url=args.airflow,
                 mlflow_uri=args.mlflow,
+                mlflow_uri_internal=args.mlflow_internal,
                 experiment=args.experiment,
                 timeout=args.timeout,
                 backend=args.backend,

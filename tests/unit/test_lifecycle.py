@@ -18,6 +18,14 @@ class TestValidTransitions:
     def test_pending_to_cancelled(self):
         assert is_valid_transition(RunStatus.PENDING, RunStatus.CANCELLED) is True
 
+    def test_pending_to_failed(self):
+        """A run can fail before it ever reaches RUNNING -- start_run()
+        itself throwing (a tracker unable to open a run, an orchestrator
+        dispatch error) is a genuine failure, not a cancellation. Without
+        this, RetrainingWorkflow's own except-handler crashed trying to
+        *record* an earlier, more informative exception, masking it."""
+        assert is_valid_transition(RunStatus.PENDING, RunStatus.FAILED) is True
+
     def test_running_to_success(self):
         assert is_valid_transition(RunStatus.RUNNING, RunStatus.SUCCESS) is True
 
@@ -41,7 +49,6 @@ class TestInvalidTransitions:
             (RunStatus.CANCELLED, RunStatus.SUCCESS),
             (RunStatus.RUNNING, RunStatus.PENDING),
             (RunStatus.PENDING, RunStatus.SUCCESS),
-            (RunStatus.PENDING, RunStatus.FAILED),
         ],
     )
     def test_invalid_transitions_rejected(self, current, target):

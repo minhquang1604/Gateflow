@@ -3430,7 +3430,19 @@ function renderLineageGraph(nodes, edges, rootId) {
   // model-version=5's 3-way fan-in. Doubling the horizontal gap between
   // columns gives every curve (and its label) real room to separate
   // before the next node's edge starts.
-  const COL_W = 496, ROW_H = 112, NODE_W = 208, NODE_H = 64, PAD = 12;
+  // ROW_H was 112 against NODE_H's *layout* value of 64 — real card
+  // height, per the same measurement noted in lineageEdgeGeometry's
+  // obstruction sizing above (icon + type + label + meta stacked), runs
+  // 91-110px, so two adjacent rows could land as little as ~2px apart.
+  // A same-column edge (`derived_from` between two dataset versions —
+  // the only edge type with no horizontal leg to its path) draws that
+  // gap directly as its whole line, so it rendered as a barely-visible
+  // sliver with nowhere for its label to sit; the label was placed but
+  // has no z-order priority over the node cards either, so a cramped
+  // gap hid it behind one rather than just crowding it. 140 gives every
+  // real card height in that range a genuine gap, not just the layout
+  // one.
+  const COL_W = 496, ROW_H = 140, NODE_W = 208, NODE_H = 64, PAD = 12;
   const levels = lineageLevels(nodes, edges);
   const maxRows = Math.max(1, ...levels.map((c) => c.length));
   const pos = new Map();
@@ -3559,26 +3571,33 @@ function renderLineageGraph(nodes, edges, rootId) {
     for (let i = points.length - 1; i > 0; i--) {
       const [ax, ay] = points[i - 1], [bx, by] = points[i];
       if (Math.abs(ay - by) < 0.5 && Math.abs(ax - bx) > 0.5) {
-        return { x: (ax + bx) / 2, y: ay };
+        return { x: (ax + bx) / 2, y: ay, centered: false };
       }
     }
-    // No horizontal leg at all (shouldn't happen — every shape this
-    // function draws ends with one — but a same-row edge with a
-    // zero-length final leg falls back to its own midpoint).
+    // No horizontal leg at all: the same-column case (`derived_from`
+    // between two dataset versions, the only edge type whose path is a
+    // straight vertical drop with nothing to anchor "just above the
+    // last leg" against). Its own midpoint here is the true middle of
+    // that line, not a spot near one end of a horizontal run, so unlike
+    // every other edge's label this one draws centred on its anchor
+    // rather than sitting above it — flagged so the draw loop below
+    // knows which offset convention to use.
     const [ax, ay] = points[points.length - 2], [bx, by] = points[points.length - 1];
-    return { x: (ax + bx) / 2, y: (ay + by) / 2 };
+    return { x: (ax + bx) / 2, y: (ay + by) / 2, centered: true };
   }
   const labels = [];
   geoms.forEach((g, ei) => {
-    const { x, y } = edgeLabelAnchor(g.points);
+    const { x, y, centered } = edgeLabelAnchor(g.points);
     const text = validEdges[ei].type.replace(/_/g, " ");
-    labels.push({ x, y, w: text.length * 5.6 + 10, h: 14, text });
+    labels.push({ x, y, w: text.length * 5.6 + 10, h: 14, text, centered });
   });
   const placedBoxes = [];
   for (const lb of labels) {
     let y = lb.y, dir = 1, step = 0, box;
     for (let tries = 0; tries < 14; tries++) {
-      box = { left: lb.x - lb.w / 2 - 4, right: lb.x + lb.w / 2 + 4, top: y - lb.h - 1, bottom: y + 1 };
+      box = lb.centered
+        ? { left: lb.x - lb.w / 2 - 4, right: lb.x + lb.w / 2 + 4, top: y - lb.h / 2, bottom: y + lb.h / 2 }
+        : { left: lb.x - lb.w / 2 - 4, right: lb.x + lb.w / 2 + 4, top: y - lb.h - 1, bottom: y + 1 };
       const hit = placedBoxes.some((p) =>
         box.left < p.right && box.right > p.left && box.top < p.bottom && box.bottom > p.top);
       if (!hit) break;
@@ -3592,10 +3611,13 @@ function renderLineageGraph(nodes, edges, rootId) {
     placedBoxes.push(box);
     svg.appendChild(svgEl("rect", {
       class: "lineage-edge-label-bg",
-      x: String(lb.x - lb.w / 2), y: String(y - lb.h - 1), width: String(lb.w), height: String(lb.h), rx: "3",
+      x: String(lb.x - lb.w / 2),
+      y: String(lb.centered ? y - lb.h / 2 : y - lb.h - 1),
+      width: String(lb.w), height: String(lb.h), rx: "3",
     }));
     svg.appendChild(svgEl("text", {
-      class: "lineage-edge-label", x: String(lb.x), y: String(y - 5), "text-anchor": "middle",
+      class: "lineage-edge-label", x: String(lb.x),
+      y: String(lb.centered ? y + lb.h / 2 - 4 : y - 5), "text-anchor": "middle",
     }, lb.text));
   }
 

@@ -2,19 +2,19 @@
   "storage": {
     "governance_tables": {
       "retraining_decisions": {
-        "rows": 28,
-        "bytes": 303104,
-        "bytes_per_row": 10825.142857142857
+        "rows": 33,
+        "bytes": 327680,
+        "bytes_per_row": 9929.69696969697
       },
       "readiness_evaluations": {
-        "rows": 29,
+        "rows": 34,
         "bytes": 90112,
-        "bytes_per_row": 3107.310344827586
+        "bytes_per_row": 2650.3529411764707
       },
       "drift_evaluations": {
-        "rows": 30,
-        "bytes": 139264,
-        "bytes_per_row": 4642.133333333333
+        "rows": 35,
+        "bytes": 147456,
+        "bytes_per_row": 4213.028571428571
       },
       "promotion_events": {
         "error": "(psycopg.errors.UndefinedTable) relation \"promotion_events\" does not exist\nLINE 1: SELECT count(*) FROM promotion_events"
@@ -22,31 +22,31 @@
     },
     "airflow_tables": {
       "dag_run": {
-        "rows": 26,
-        "bytes": 163840,
-        "bytes_per_row": 6301.538461538462
+        "rows": 34,
+        "bytes": 172032,
+        "bytes_per_row": 5059.764705882353
       },
       "task_instance": {
-        "rows": 200,
-        "bytes": 352256,
-        "bytes_per_row": 1761.28
+        "rows": 262,
+        "bytes": 335872,
+        "bytes_per_row": 1281.9541984732825
       },
       "xcom": {
-        "rows": 167,
-        "bytes": 163840,
-        "bytes_per_row": 981.0778443113772
+        "rows": 212,
+        "bytes": 172032,
+        "bytes_per_row": 811.4716981132076
       }
     },
-    "decisions": 28,
-    "dag_runs": 26,
-    "bytes_per_decision": 19017.14285714286,
-    "bytes_per_dag_run": 26151.384615384617
+    "decisions": 33,
+    "dag_runs": 34,
+    "bytes_per_decision": 17128.727272727272,
+    "bytes_per_dag_run": 19998.117647058825
   },
   "latency": {
     "writes": 200,
-    "median_ms": 1.81,
-    "p95_ms": 3.49,
-    "max_ms": 4.372,
+    "median_ms": 2.994,
+    "p95_ms": 14.965,
+    "max_ms": 289.237,
     "marginal_rows": 10000,
     "marginal_bytes_per_decision": 416.2
   },
