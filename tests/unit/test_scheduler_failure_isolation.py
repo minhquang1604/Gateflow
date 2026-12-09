@@ -185,8 +185,18 @@ class TestNoRetryStorm:
             run_due_schedules(session)
             attempted.clear()
             # The very next tick, one second later — an every-minute cron
-            # is not due again yet.
-            results = run_due_schedules(session, now=datetime.now(UTC) + timedelta(seconds=1))
+            # is not due again yet. Measured from the recorded trigger and
+            # kept inside its minute: the runner stamps last_triggered_at
+            # with the real clock, so a bare `now + 1s` taken in a run's
+            # last second lands in the next cron window, where firing
+            # again is correct and this test failed (seen in CI).
+            sm = ScheduleManager(session)
+            first = min(sm.get_schedule(s.id).last_triggered_at for s in two_due_schedules)
+            if first.tzinfo is None:
+                first = first.replace(tzinfo=UTC)
+            window_end = first.replace(second=0, microsecond=0) + timedelta(minutes=1)
+            tick = min(first + timedelta(seconds=1), window_end - timedelta(microseconds=1))
+            results = run_due_schedules(session, now=tick)
 
         assert attempted == [], "the broken schedule re-fired immediately"
         broken = two_due_schedules[0]
