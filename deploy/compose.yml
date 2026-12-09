@@ -1,0 +1,111 @@
+# Gateflow, alongside the MLflow and Airflow you already run.
+#
+# This is the adopter's compose file: it pulls the published image and
+# starts only what Gateflow itself owns --
+#
+#   * gateflow  -- API + management console (port 8000); migrates its
+#                  database on start
+#   * serving   -- the ServingBridge, which reloads the promoted model
+#                  when Gateflow publishes a promotion (port 8001)
+#   * postgres  -- Gateflow's own decision/provenance store. Optional:
+#                  point DATABASE_URL at an existing Postgres instead
+#                  and start with
+#                  `docker compose up -d --no-deps gateflow serving`.
+#
+# Your MLflow and Airflow are reached through the URLs in .env (see
+# .env.example). If they run on this same machine, use
+# host.docker.internal rather than localhost -- inside a container,
+# localhost is the container itself.
+#
+# The full self-contained stack (MLflow, Airflow, MinIO, the closed-loop
+# demo) is the repository-root docker-compose.yml, not this file.
+
+name: gateflow
+
+x-gateflow-env: &gateflow-env
+  DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://gateflow:gateflow@postgres:5432/gateflow}
+  MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:?set MLFLOW_TRACKING_URI in .env to your MLflow server}
+  MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME:-gateflow}
+  AIRFLOW_BASE_URL: ${AIRFLOW_BASE_URL:?set AIRFLOW_BASE_URL in .env to your Airflow webserver}
+  AIRFLOW_USERNAME: ${AIRFLOW_USERNAME:-airflow}
+  AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD:-airflow}
+  SERVING_BRIDGE_URL: http://serving:8001
+  # Gates every write endpoint, including the ones your Airflow DAG
+  # calls back on. Fails closed, so there is no usable default: the same
+  # value goes into your Airflow's environment.
+  CONSOLE_WRITE_TOKEN: ${CONSOLE_WRITE_TOKEN:?set CONSOLE_WRITE_TOKEN in .env (python -c "import secrets;print(secrets.token_urlsafe(32))")}
+  SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+
+# Optional settings (S3/MinIO credentials, Telegram/Slack approval) come
+# in through env_file rather than `KEY: ${KEY:-}` above, so a value the
+# adopter left out is absent in the container rather than an empty
+# string -- boto3 rejects an empty endpoint URL, and empty AWS keys
+# would shadow an instance role.
+x-gateflow-env-file: &gateflow-env-file
+  - path: .env
+    required: false
+
+services:
+  gateflow:
+    image: ${GATEFLOW_IMAGE:-ghcr.io/minhquang1604/gateflow}:${GATEFLOW_VERSION:-latest}
+    restart: unless-stopped
+    # The image's default command: `alembic upgrade head`, then uvicorn.
+    env_file: *gateflow-env-file
+    environment: *gateflow-env
+    ports:
+      - "${GATEFLOW_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # /ready pings the database; start_period covers the first-boot
+    # migration and the mlflow import warm-up.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+      serving:
+        condition: service_healthy
+
+  serving:
+    image: ${GATEFLOW_IMAGE:-ghcr.io/minhquang1604/gateflow}:${GATEFLOW_VERSION:-latest}
+    restart: unless-stopped
+    command: ["python", "-m", "mlops_framework.serving.run", "--host", "0.0.0.0", "--port", "8001"]
+    env_file: *gateflow-env-file
+    environment: *gateflow-env
+    ports:
+      - "${SERVING_PORT:-8001}:8001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8001/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gateflow
+      POSTGRES_PASSWORD: ${GATEFLOW_DB_PASSWORD:-gateflow}
+      POSTGRES_DB: gateflow
+    volumes:
+      - gateflow_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  gateflow_db:

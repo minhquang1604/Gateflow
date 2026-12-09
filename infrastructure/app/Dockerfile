@@ -60,3 +60,13 @@ RUN pip install --no-cache-dir -e .
 ENV PYTHONPATH=/opt/framework/src
 
 EXPOSE 8000 8001
+
+# Default: migrate, then serve the API + console. This is what makes the
+# published image usable on its own (`docker run ... ghcr.io/.../gateflow`)
+# without copying a command out of a compose file. docker-compose.yml and
+# deploy/compose.yml override it per service (serving, demo), so nothing
+# that already sets a command changes. `&&`, not `;`: an app started
+# against a schema it failed to migrate would answer with 500s instead
+# of refusing to start.
+WORKDIR /opt/framework
+CMD ["/bin/bash", "-c", "alembic upgrade head && exec uvicorn mlops_framework.api.app:create_app --factory --host 0.0.0.0 --port 8000"]

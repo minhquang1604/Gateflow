@@ -54,6 +54,18 @@ From zero to the full governance chain running against real services in minutes.
 >
 > Gateflow comes up at `http://localhost:8000`. Full instructions: [Installation →](https://minhquang1604.github.io/Gateflow/getting-started/installation/)
 
+> **Already running MLflow and Airflow? Use the published image, no clone or build**
+>
+> ```bash
+> curl -LO https://github.com/minhquang1604/Gateflow/releases/latest/download/compose.yml
+> curl -L  https://github.com/minhquang1604/Gateflow/releases/latest/download/gateflow.env.example -o .env
+> docker compose up -d   # after setting your MLflow/Airflow URLs and CONSOLE_WRITE_TOKEN in .env
+> ```
+>
+> Then drop one DAG file into your Airflow. Image: `ghcr.io/minhquang1604/gateflow`. Guide: [deploy/README.md](deploy/README.md)
+
+The steps below bring up the **full self-contained stack** (Postgres, MinIO, MLflow, Airflow and Gateflow) for the end-to-end demo.
+
 **1. Bring up the stack**
 
 ```bash

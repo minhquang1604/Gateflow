@@ -1,0 +1,179 @@
+name: Release
+
+# Publishes Gateflow for people who already run their own MLflow and
+# Airflow. That is the realistic adopter, so the release ships exactly
+# one image -- the framework itself (API + console, and the ServingBridge
+# from the same image) -- and nothing of the demo stack. The MLflow and
+# Airflow images under infrastructure/ exist to make the paper's
+# experiments and the closed-loop demo self-contained; an adopter keeps
+# their own, and connects them as described in deploy/README.md.
+#
+# Trigger: push a tag `vX.Y.Z` whose version matches pyproject.toml.
+#
+#   ghcr.io/<owner>/gateflow:X.Y.Z, :X.Y, :latest   (linux/amd64 + arm64)
+#
+# plus a GitHub Release carrying the pieces an adopter downloads rather
+# than clones: deploy/compose.yml pinned to this version, its .env
+# example, and the two DAG files that go into their Airflow.
+#
+# No registry secret is needed: GITHUB_TOKEN can push to ghcr.io for
+# this repository's owner. A brand-new GHCR package starts PRIVATE --
+# after the first release, set it to public once (Package settings ->
+# Change visibility), or anonymous `docker pull` fails with
+# "unauthorized".
+#
+# Independent of deploy.yml, which builds the demo stack's images for
+# the AWS deployment on every push to main.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)publish, e.g. v1.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # Same gate as deploy.yml, on the Python the image is built from
+  # (infrastructure/app/Dockerfile). Nothing is published unless it
+  # passes -- and a tag that disagrees with pyproject.toml never ships,
+  # since the image would then report a version it is not.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Tag must match pyproject version
+        run: |
+          want="${TAG#v}"
+          have="$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          if [ "$want" != "$have" ]; then
+            echo "::error::tag ${TAG} != pyproject version ${have}. Bump pyproject.toml, then re-tag."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11" # match infrastructure/app/Dockerfile
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - run: pip install -e ".[dev]"
+      - run: python -m compileall -q src case_studies infrastructure scripts tests
+      - run: ruff check .
+      - run: pytest tests/ case_studies/ -q
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      # Registry paths must be lowercase; an owner name need not be.
+      - name: Image name
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/gateflow" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tags and the OCI labels -- org.opencontainers.image.source is
+      # what links the package to this repository on GitHub.
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.name.outputs.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=Gateflow
+            org.opencontainers.image.description=Governed MLOps framework: readiness, eligibility, approval and promotion gates with a decision record
+
+      # arm64 too, so it runs natively on Apple-silicon laptops. The app
+      # image's dependencies all ship aarch64 wheels, so emulation only
+      # costs download time, not source builds.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infrastructure/app/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      # deploy/compose.yml defaults to :latest so it works straight off
+      # main; the copy attached to a release is pinned, so
+      # .../releases/download/vX.Y.Z/compose.yml always means X.Y.Z.
+      - name: Assemble release assets
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: |
+          mkdir -p dist
+          sed "s|\${GATEFLOW_VERSION:-latest}|\${GATEFLOW_VERSION:-${TAG#v}}|" \
+            deploy/compose.yml > dist/compose.yml
+          grep -q "${TAG#v}" dist/compose.yml
+          cp deploy/.env.example dist/gateflow.env.example
+          cp infrastructure/airflow/dags/mlops_training_pipeline.py dist/
+          cp infrastructure/airflow/dags/mlops_drift_check.py dist/
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: |
+          cat > notes.md <<EOF
+          **Image:** \`${IMAGE}:${TAG#v}\` (linux/amd64, linux/arm64)
+
+          Run it next to your existing MLflow and Airflow:
+
+          \`\`\`bash
+          curl -LO https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/compose.yml
+          curl -L  https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/gateflow.env.example -o .env
+          # edit .env: your MLflow/Airflow URLs and a real CONSOLE_WRITE_TOKEN
+          docker compose up -d
+          \`\`\`
+
+          Then copy \`mlops_training_pipeline.py\` (and optionally \`mlops_drift_check.py\`) into your Airflow \`dags/\` folder.
+          Full guide: [deploy/README.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/deploy/README.md)
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "Gateflow ${TAG}" --notes-file notes.md --verify-tag
+          fi
